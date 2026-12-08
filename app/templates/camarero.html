@@ -43,12 +43,13 @@ $("enviar").onclick = async () => {
   mostrar(`Pedido #${datos.id} registrado a las ${datos.hora_pedido} para la mesa ${datos.mesa}.`, "ok");
   const p = datos.presupuesto;
   $("presupuesto").className = "totales";
-  $("presupuesto").innerHTML = `<div><span>Subtotal</span><span>S/ ${p.subtotal}</span></div>
+  $("presupuesto").innerHTML = `<div class="cat"><span>Pedido #${p.id_pedido} · Mesa ${p.mesa}</span></div><div><span>Subtotal</span><span>S/ ${p.subtotal}</span></div>
     <div><span>IGV (18 %)</span><span>S/ ${p.igv}</span></div>
     <div class="total"><span>Total</span><span>S/ ${p.total}</span></div>`;
   document.querySelectorAll(".cant").forEach(i => i.value = 0);
 };
 $("verListos").onclick = async () => {
+  $("mensaje").innerHTML = "";
   const r = await fetch(`/api/mesas/${$("mesa").value}/listos`);
   const datos = await r.json();
   $("listos").innerHTML = datos.length
