@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block titulo %}Camarero{% endblock %}
+{% block contenido %}
+<main class="dos">
+  <section>
+    <h2>Nuevo pedido</h2>
+    <div class="fila">
+      <div><label for="mesa">N.º de mesa</label><input id="mesa" type="number" min="1" value="5"></div>
+      <div><label for="dni">DNI del camarero</label><input id="dni" maxlength="8" value="45879612"></div>
+    </div>
+    <table>
+      <thead><tr><th>Plato</th><th class="num">Precio (S/)</th><th class="num">Cantidad</th></tr></thead>
+      <tbody>
+      {% for p in platos %}
+        <tr><td>{{ p.nombre }}<div class="cat">{{ p.categoria }}{% if not p.requiere_cocina %} · sin cocina{% endif %}</div></td>
+            <td class="num">{{ p.precio }}</td>
+            <td class="num"><input class="cant" type="number" min="0" value="0" data-id="{{ p.id }}" aria-label="Cantidad de {{ p.nombre }}"></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p><button id="enviar">Registrar pedido</button></p>
+    <div id="mensaje"></div>
+  </section>
+  <section>
+    <h2>Presupuesto inicial</h2>
+    <div id="presupuesto" class="totales vacio">Registre un pedido para ver el presupuesto con IGV.</div>
+    <h2 style="margin-top:22px">Platos listos para recoger</h2>
+    <p><button class="sec" id="verListos">Consultar mi mesa</button></p>
+    <div id="listos" class="vacio"></div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+function mostrar(texto, tipo) { $("mensaje").innerHTML = `<div class="msg ${tipo}">${texto}</div>`; }
+$("enviar").onclick = async () => {
+  const lineas = [...document.querySelectorAll(".cant")]
+    .filter(i => Number(i.value) > 0)
+    .map(i => ({ id_plato: Number(i.dataset.id), cantidad: Number(i.value) }));
+  const r = await fetch("/api/pedidos", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mesa: $("mesa").value, dni: $("dni").value, lineas }) });
+  const datos = await r.json();
+  if (!r.ok) { mostrar(datos.error, "error"); return; }
+  mostrar(`Pedido #${datos.id} registrado a las ${datos.hora_pedido} para la mesa ${datos.mesa}.`, "ok");
+  const p = datos.presupuesto;
+  $("presupuesto").className = "totales";
+  $("presupuesto").innerHTML = `<div class="cat"><span>Pedido #${p.id_pedido} · Mesa ${p.mesa}</span></div><div><span>Subtotal</span><span>S/ ${p.subtotal}</span></div>
+    <div><span>IGV (18 %)</span><span>S/ ${p.igv}</span></div>
+    <div class="total"><span>Total</span><span>S/ ${p.total}</span></div>`;
+  document.querySelectorAll(".cant").forEach(i => i.value = 0);
+};
+$("verListos").onclick = async () => {
+  $("mensaje").innerHTML = "";
+  const r = await fetch(`/api/mesas/${$("mesa").value}/listos`);
+  const datos = await r.json();
+  $("listos").innerHTML = datos.length
+    ? "<table>" + datos.map(d => `<tr><td>${d.cantidad} × ${d.plato}</td><td class="num">${d.hora_fin}</td></tr>`).join("") + "</table>"
+    : "No hay platos listos para esta mesa.";
+};
+</script>
+{% endblock %}
