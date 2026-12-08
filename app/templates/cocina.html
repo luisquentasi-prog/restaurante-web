@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titulo %}Cocina{% endblock %}
+{% block contenido %}
+<main>
+  <section>
+    <h2>Pizarra de cocina <span class="cat">(ordenada por hora de pedido y mesa · se actualiza cada 5 s)</span></h2>
+    <div id="pizarra" class="pizarra"></div>
+  </section>
+</main>
+<script>
+async function cargar() {
+  const items = await (await fetch("/api/cocina/pizarra")).json();
+  const cont = document.getElementById("pizarra");
+  cont.innerHTML = items.length ? items.map(i => `
+    <div class="tarjeta">
+      <div class="mesa">Mesa ${i.mesa} · pedido ${i.hora_pedido}</div>
+      <div class="plato">${i.cantidad} × ${i.plato}</div>
+      <button onclick="listo(${i.id_detalle})">Marcar listo</button>
+    </div>`).join("") : '<p class="vacio">No hay platos pendientes.</p>';
+}
+async function listo(id) {
+  await fetch(`/api/cocina/detalles/${id}/listo`, { method: "POST" });
+  cargar();
+}
+cargar(); setInterval(cargar, 5000);
+</script>
+{% endblock %}
