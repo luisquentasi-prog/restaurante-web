@@ -36,3 +36,9 @@ def repo():
 @pytest.fixture
 def pedidos(repo, reloj):
     return PedidoServicio(repo, CalculadoraIGV(), reloj)
+
+
+@pytest.fixture
+def cocina(repo, reloj):
+    from app.servicios import CocinaServicio
+    return CocinaServicio(repo, reloj)
